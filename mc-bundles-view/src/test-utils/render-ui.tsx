@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react';
 import { IntlProvider } from 'react-intl';
+import { computeCustomViewPermissionsKeys } from '@commercetools-frontend/application-config/ssr';
 import { createApolloClient } from '@commercetools-frontend/application-shell';
 import { CustomViewContextProvider } from '@commercetools-frontend/application-shell-connectors';
 import {
@@ -29,9 +30,11 @@ export function renderBundles(ui: ReactElement, options: Options = {}) {
   const path = options.prices
     ? `products/${productId}/variants/1/prices`
     : `products/${productId}`;
+  // A Custom View's permissions are those of the Custom View host (what the shell checks), not of products.
+  const access = computeCustomViewPermissionsKeys();
   const permissions = [
-    'ViewProducts',
-    ...(options.canManage === false ? [] : ['ManageProducts']),
+    access.View,
+    ...(options.canManage === false ? [] : [access.Manage]),
   ];
   // `renderCustomView` of the shell checks the route permissions of the host entry point and shows
   // "module not found"; the view has no routes of its own, so the check is switched off here.

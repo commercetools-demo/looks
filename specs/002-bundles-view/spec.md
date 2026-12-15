@@ -186,7 +186,7 @@ Full field-level description: [data-model.md](./data-model.md).
 
 The Looks constitution (`.specify/memory/constitution.md`) is written for the Looks app. These points showed where the integrated view differed; each now says whether it is closed (and by which task in [tasks.md](./tasks.md)) or still open for a decision.
 
-1. **View/Manage**: **closed** (T006, T018, T029). `useCanManage` (`ManageProducts`) disables every control that writes, on both screens, and says why; nothing is hidden.
+1. **View/Manage**: **closed** (T006, T018, T029). `useCanManage` (the Custom View host's Manage permission, the one the shell checks for View) disables every control that writes, on both screens, and says why; nothing is hidden.
 2. **Notifications**: **closed** (T007 to T009, T017, T028). Success and failure go through the Merchant Center notification channel; a failure names the operation and says what to do (reload on a version conflict).
 3. **Minimal updates**: **closed** (T016, T017). Only attributes whose value changed are written; nothing changed means no call.
 4. **Hard-coded values**: **closed** (T036). Product types and attribute names are configurable (FR-009) and their defaults live only in `src/config.ts` (guarded by `config.spec.ts`). The development placeholders (`my-project`, `product-id`) remain in `custom-view-config.mjs` on purpose.
