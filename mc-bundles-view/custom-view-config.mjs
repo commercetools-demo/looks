@@ -1,5 +1,6 @@
 // Build-time settings come from `.env` (defaults, tracked) and `.env.local` (per project, gitignored).
-const attr = (name, fallback) => process.env[name]?.trim() || fallback;
+// An unset or blank variable stays undefined: the defaults live in `src/config.ts` only.
+const env = (name) => process.env[name]?.trim() || undefined;
 
 /**
  * @type {import('@commercetools-frontend/application-config').ConfigOptionsForCustomView}
@@ -27,13 +28,13 @@ const config = {
   // Product attributes shown next to a variant's SKU (comma separated, in display order).
   // Set VARIANT_ATTRIBUTES when building for another catalogue, for example "size,color".
   additionalEnv: {
-    variantAttributes: process.env.VARIANT_ATTRIBUTES || 'size',
+    variantAttributes: env('VARIANT_ATTRIBUTES'),
     // Product types that are bundles (comma separated).
-    bundleProductTypes: process.env.BUNDLE_PRODUCT_TYPES || 'bundle',
+    bundleProductTypes: env('BUNDLE_PRODUCT_TYPES'),
     // Where a bundle is stored: the names of the product attributes.
     bundleAttributes: {
-      bundleProducts: attr('BUNDLE_ATTRIBUTE_PRODUCTS', 'bundleProducts'),
-      bundleSkus: attr('BUNDLE_ATTRIBUTE_SKUS', 'bundleSkus'),
+      bundleProducts: env('BUNDLE_ATTRIBUTE_PRODUCTS'),
+      bundleSkus: env('BUNDLE_ATTRIBUTE_SKUS'),
     },
   },
   type: 'CustomPanel',

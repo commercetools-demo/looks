@@ -1,6 +1,6 @@
 # Research: Bundles
 
-Retrospective: each entry records a decision already built into `mc-bundles-view/`, why, and what was rejected. No `NEEDS CLARIFICATION` remains in the spec. Open points are in R9.
+Retrospective: each entry records a decision already built into `mc-bundles-view/`, why, and what was rejected. No `NEEDS CLARIFICATION` remains in the spec. Open points are in R9; R10 records the permission and notification calls added with the tasks.
 
 ## R1. A Custom View, not a Custom Application
 
@@ -53,6 +53,11 @@ Retrospective: each entry records a decision already built into `mc-bundles-view
 
 ## R9. Open points
 
-- **Product Search in the local schema**: `schemas/ctp.json` in `mc-bundles-view/` predates `productsSearch` and `SearchQueryInput`; the other nine operations validate against it, the search operation does not (see `contracts/operations.graphql`). The query is the one Looks already uses against the live API. Refresh the schema snapshot (`generate-types:ctp` is interactive in Looks; the Bundles project has no script for it) or accept the gap.
-- **Lint is red**: `npm run lint` reports 43 prettier errors in tooling files (`eslint.config.js`, `jest.*.js`, `custom-view-config.mjs`, `@types*`), none in `src/`. The new CI job `bundles_view_build_lint_and_test` would fail on it. There is no prettier config in `mc-bundles-view/` (Looks has one with `singleQuote`); the source is formatted with double quotes.
-- **Known Gaps 1 to 8** of the spec: decisions for the team; see the plan's "Proposed work".
+- **Product Search in the local schema**: `schemas/ctp.json` in `mc-bundles-view/` predates `productsSearch` and `SearchQueryInput`; the other nine operations validate against it, the search operation does not (see `contracts/operations.graphql`). The query is the one Looks already uses against the live API.
+- **Known Gaps 5 and 6** of the spec stay open: a retry for a half-written rebate and per-variant component sums are product decisions.
+
+## R10. Manage permission and notifications in a Custom View
+
+- **Decision**: `useIsAuthorized({ demandedPermissions: ['ManageProducts'] })` from `@commercetools-frontend/permissions` (wrapped in `useCanManage`); notifications through `useShowNotification` from `@commercetools-frontend/actions-global` with the `side` domain.
+- **Rationale**: `CustomViewShell` provides the application context (project, permissions) and notification refs, and `renderCustomView` in `@commercetools-frontend/application-shell/test-utils` takes `projectAllAppliedPermissions`, so both are testable. The permission name is the product resource's, because the view's scopes are `view_products` and `manage_products`.
+- **Alternatives**: reading `permissions` from the custom view context by hand (the hook already does it); a custom toast component (bypasses the Merchant Center channel, constitution II and VII).

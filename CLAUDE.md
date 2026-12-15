@@ -6,6 +6,8 @@ Guidance for Claude Code (claude.ai/code) in this repository.
 
 The repository root holds `connect.yaml`, `netlify.toml`, `.env.example`, `specs/` (spec-kit) and `docs/`. The application is the **`mc-looks-app/`** subdirectory, its own npm project (no workspaces): Connect builds from inside the folder named in `connect.yaml`. **Run every command below from inside `mc-looks-app/`.**
 
+A second project, **`mc-bundles-view/`**, is the Bundles Merchant Center **Custom View** (spec: `specs/002-bundles-view/`). It is also its own npm project with the same scripts (`npm start`, `build`, `test`, `lint`, `format`, `typecheck`); run its commands from inside that folder. Details in "Bundles view" below. Everything else in this file is about the Looks app.
+
 ## Commands
 
 ```shell
@@ -55,3 +57,14 @@ CI (`.github/workflows/ci.yml`) runs build, lint, typecheck and test on PRs into
 - `mc-looks-app/.env` is tracked and holds only non-secret build flags: `ENABLE_NEW_JSX_TRANSFORM="true"` (without it `mc-scripts` compiles JSX with the classic runtime, the build still succeeds, and the browser fails with "React is not defined"; `src/build-flags.spec.ts` guards it), `FAST_REFRESH` and `ENTRY_POINT_URI_PATH`. Per-project values go into `mc-looks-app/.env.local` (copy of `.env.example`, gitignored, wins). CI sets the variables it needs in `.github/workflows/ci.yml`, Netlify and Connect in their settings.
 - If npm fails with `UNABLE_TO_GET_ISSUER_CERT_LOCALLY` behind a TLS-inspecting proxy, run npm with `NODE_OPTIONS=--use-system-ca` (keeps verification on). The registry may refuse very recent releases; pin the offending package in `overrides`.
 - `tsconfig` `typeRoots` includes `@types-extensions`; TypeScript loads every folder in a type root, so a stray empty folder there aborts `tsc`.
+
+## Bundles view (`mc-bundles-view/`)
+
+- **Custom View** (`CustomPanel`, `LARGE`), not an application: one build, two locators on the product pages (`products.product_details.general` = assign components, `products.product_variant_details.prices` = price the bundle per country). `src/routes.tsx` picks the screen from the host URL (`/variants/<n>/prices` = prices). It acts only on products whose product type is in `BUNDLE_PRODUCT_TYPES`.
+- **Storage**: a bundle is two attributes on the master variant, `bundleProducts` (product references) and `bundleSkus` (optional SKU restriction), written staged with `setAttributeInAllVariants`; only attributes that changed are sent, and no call is made when nothing changed. Prices are changed with `changePrice` (only the amount); a rebate is one Product Discount per SKU and country (`bundle-<sku>-<country>`). Details in `specs/002-bundles-view/data-model.md`.
+- **Configuration** is build time: defaults in the tracked `mc-bundles-view/.env`, per project in `.env.local`, listed in `.env.example`; `custom-view-config.mjs` passes them as `additionalEnv` and `src/config.ts` is the only place that interprets them and holds the defaults (`config.spec.ts` guards that no other file reads `process.env` or names them).
+- **Local development**: `HOST_URI_PATH=/<project>/products/<id>[/variants/1/prices] HTTP_PORT=3100 npm start` (and `INITIAL_PROJECT_KEY`); the dev server needs the Merchant Center login like the Looks app.
+- **Permissions and feedback**: `useCanManage` (`ManageProducts`) disables every writing control, never hides it; `useNotify` reports success and failures through the Merchant Center notification channel, naming the operation.
+- **Tests**: component specs use `renderBundles` and an in-memory `FakeShop` answered by `msw` (`src/test-utils/`, `onUnhandledRequest: 'error'`); it applies writes and records their payloads. Nimbus' ComboBox logs "not wrapped in act" after `act` returns, so those specs use `ignoreActWarnings()`. Apollo 3.14 wants `context` on `useMcLazyQuery`'s execute call, not on the hook (the console error fails the test).
+- **Rules from the constitution still open for the view**: see "Known Gaps" in `specs/002-bundles-view/spec.md`.
+

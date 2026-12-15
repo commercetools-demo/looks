@@ -22,14 +22,17 @@ npm install
 npm run typecheck && npm run lint && npm test && npm run build
 ```
 
-Expected today: typecheck and test (25 tests, 5 suites) pass; `lint` fails on prettier in tooling files (research R9); `build` is not part of this baseline run.
+Expected: all four pass (lint reports three `no-template-curly-in-string` warnings in tooling files, no errors).
 
 | Area | Proof |
 |---|---|
-| `src/domain/bundle.spec.ts` | validation codes, `effectiveSkus`, attribute values and update actions, `attributeText`, `variantLabel`, `parseHostUrl` |
+| `src/domain/bundle.spec.ts` | validation codes, `effectiveSkus`, attribute values, `changedAttributeActions`, update actions, `attributeText`, `variantLabel`, `parseHostUrl` |
 | `src/domain/pricing.spec.ts` | sums, plain-price rules, `targetPrice`, `validateTarget`, `changePriceAction` keeps key/scope/validity/custom fields, conflicts, `nextSortOrder` |
 | `src/domain/search-query.spec.ts` | search query shape |
-| `src/config.spec.ts` | `VARIANT_ATTRIBUTES` parsing and default |
+| `src/config.spec.ts` | parsing and defaults of the build-time settings; guard that only `config.ts` names the defaults and nothing reads `process.env` |
+| `src/domain/errors.spec.ts`, `src/i18n/catalogs.spec.ts` | error classification; `en`/`de` key and placeholder parity |
+| `src/components/bundle-view/bundle-view.spec.tsx`, `component-row.spec.tsx` | browsing, adding, validation, variant restriction, saving, errors, View-only |
+| `src/components/price-view/price-view.spec.tsx` | rows and sums, modes and validation, `changePrice` payload, rebate create/update/re-activate/off, failures, View-only |
 | `src/components/bundle-view/product-result-card.spec.tsx` | result tile |
 
 ## Manual scenarios (local)
@@ -59,5 +62,5 @@ HTTP_PORT=3100 HOST_URI_PATH=/<project>/products/<bundleId>/variants/1/prices np
 | 12 | Mode "New price" for DE afterwards | US4.4 | the rebate is inactive |
 | 13 | Another active discount names the SKU, mode "Rebate" | US3.8 | "Another discount already applies (key)", save disabled |
 | 14 | "Save and publish" | FR-015, US3.9 | product published |
-| 15 | View-only user | Known Gap 1 | **today**: buttons still enabled, write fails at the API |
+| 15 | View-only user | FR-003 | every writing control disabled with the text "You need the Manage permission to change this."; nothing hidden |
 | 16 | Switch Merchant Center to German | FR-008 | all texts German |

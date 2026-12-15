@@ -1,10 +1,15 @@
 import { useMemo } from 'react';
 import { useCustomViewContext } from '@commercetools-frontend/application-shell-connectors';
-import {
-  DEFAULT_BUNDLE_ATTRIBUTE_NAMES,
-  DEFAULT_BUNDLE_PRODUCT_TYPES,
-  type BundleAttributeNames,
-} from './domain/bundle';
+import type { BundleAttributeNames } from './domain/bundle';
+
+/** Used when the Custom View config sets no `bundleProductTypes`. */
+export const DEFAULT_BUNDLE_PRODUCT_TYPES = ['bundle'];
+
+/** Used for every attribute the Custom View config does not name. */
+export const DEFAULT_BUNDLE_ATTRIBUTE_NAMES: BundleAttributeNames = {
+  bundleProducts: 'bundleProducts',
+  bundleSkus: 'bundleSkus',
+};
 
 /** Used when the Custom View config sets no `variantAttributes`. */
 export const DEFAULT_VARIANT_ATTRIBUTES = ['size'];

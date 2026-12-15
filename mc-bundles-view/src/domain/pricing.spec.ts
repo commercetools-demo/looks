@@ -161,3 +161,69 @@ describe('host url', () => {
     );
   });
 });
+
+describe('edge cases', () => {
+  it('rounds to the minor unit and accepts the extremes of a percentage', () => {
+    // 3333 × (1 − 0.1 %) = 3329.667 → 3330
+    expect(targetPrice('percent', 0.1, 3333).finalPrice).toBe(3330);
+    expect(validateTarget('percent', 0.1, 3333)).toBeUndefined();
+    // 3333 × (1 − 99.9 %) = 3.333 → 3
+    expect(targetPrice('percent', 99.9, 3333).finalPrice).toBe(3);
+    expect(validateTarget('percent', 99.9, 3333)).toBeUndefined();
+  });
+
+  it('refuses a percentage that rounds to a price of zero', () => {
+    expect(validateTarget('percent', 99.99, 4)).toBe('not-positive');
+  });
+
+  it('refuses a percentage that rounds back to the sum', () => {
+    expect(validateTarget('percent', 0.01, 100)).toBe('not-below-sum');
+  });
+
+  it('keeps the amount for a currency without fraction digits', () => {
+    const jpy = price(1000, {
+      value: { currencyCode: 'JPY', centAmount: 1000, fractionDigits: 0 },
+    });
+    const action = changePriceAction(jpy, 900);
+    expect(action.changePrice.price.value.centPrecision).toEqual({
+      currencyCode: 'JPY',
+      centAmount: 900,
+      fractionDigits: 0,
+    });
+  });
+
+  it('drops custom fields whose value is null', () => {
+    const action = changePriceAction(
+      price(1000, {
+        custom: {
+          typeRef: { id: 't1' },
+          customFieldsRaw: [
+            { name: 'a', value: null },
+            { name: 'b', value: 'x' },
+          ],
+        },
+      }),
+      900
+    );
+    expect(action.changePrice.price.custom?.fields).toEqual([
+      { name: 'b', value: '"x"' },
+    ]);
+  });
+
+  it('sends no custom block when every custom field is null', () => {
+    const action = changePriceAction(
+      price(1000, {
+        custom: {
+          typeRef: { id: 't1' },
+          customFieldsRaw: [{ name: 'a', value: null }],
+        },
+      }),
+      900
+    );
+    expect(action.changePrice.price).not.toHaveProperty('custom');
+  });
+
+  it('reports a saving of 0 for a sum of 0', () => {
+    expect(savingPercent(0, 0)).toBe(0);
+  });
+});

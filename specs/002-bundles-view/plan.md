@@ -38,14 +38,14 @@
 |---|---|---|---|
 | I | Nimbus-first UI | PASS | Nimbus components only, no UI kit. |
 | II | MC platform constraints | PASS (adapted) | A Custom View, not an application (R1): uses `CustomViewShell`, `dataLocale`, the `ctp` GraphQL proxy. Notifications missing (see VII). |
-| III | View/Manage (NON-NEGOTIABLE) | **FAIL** | Scopes declared; no permission check, write buttons not disabled without Manage (Known Gap 1). Closed by work item W1. |
-| IV | Localization | PASS | `defineMessages` per screen, `en.json` extracted, `de.json` by hand. Parity of key sets is not verified by a test (work item W7). |
-| V | Optimistic concurrency, minimal updates | PARTIAL | Versions are always sent. Prices and discounts send only changes; the components save always writes both attributes (Known Gap 3, W3). |
+| III | View/Manage (NON-NEGOTIABLE) | PASS | `useCanManage` disables every writing control on both screens, never hides one (T006, T018, T029). |
+| IV | Localization | PASS | `defineMessages` per screen, `en.json` extracted, `de.json` by hand; `catalogs.spec.ts` checks key and placeholder parity (T010). |
+| V | Optimistic concurrency, minimal updates | PASS | Versions are always sent, no silent retry; only changed attributes, prices and rebates are written, and nothing changed means no call (T016, T017, T028). |
 | VI | Key rule | N/A | The view creates no keys from user input; the discount key is derived from SKU and country. |
-| VII | Feedback and error handling | **FAIL** | No success or error notification, no readable error mapping (Known Gap 2, W2). Loading states and a load-failed text exist. |
+| VII | Feedback and error handling | PASS | `useNotify` reports success and failure through the Merchant Center channel, naming the operation; raw errors are never shown (T007, T008). Loading and load-failed states exist on both screens. |
 | VIII | List conventions | N/A | No lists in the constitution's sense (a search grid and a price table). |
 | — | Data Layer Conventions | PARTIAL | Hooks per feature (`use-bundle`, `use-pricing`) with `.ctp.graphql` files; no `fragments/`, no `conversion.ts`. Kept as is: two small hooks, nothing is shared between operations. |
-| — | Development Workflow | **FAIL** | CI job exists but `npm run lint` fails on prettier in tooling files (R9, W5). |
+| — | Development Workflow | PASS | CI job `bundles_view_build_lint_and_test`; `npm run lint`, `typecheck`, `test` and `build` pass. |
 
 **Complexity Tracking**: the gaps above are accepted as of the date of this plan and are not justified deviations; they are the proposed work below.
 
@@ -110,7 +110,7 @@ Not started; each item is a decision (the spec says "to decide on"). Suggested o
 
 | ID | Gap | Work | Effort |
 |---|---|---|---|
-| W5 | Lint red (R9) | Add a prettier config and format the tooling files, or exclude them from `eslint` and the format script; keeps CI green | S |
+| W5 | Lint red | Add a prettier config and format the tooling files, or exclude them from `eslint` and the format script; keeps CI green | S |
 | W1 | View/Manage | Read the user's Manage permission, disable both save buttons and the price inputs and component controls without it; unit/component spec | S–M |
 | W2 | Notifications | Success and error notifications via the MC channel, errors mapped to readable text naming the operation | M |
 | W3 | Minimal updates | Compare the attribute values with the loaded ones; write only changed attributes; no call when nothing changed | S |

@@ -25,7 +25,7 @@ Source of truth on the bundle product: `bundleProducts` (set of product referenc
 - `BUNDLE_ATTRIBUTE_PRODUCTS` and `BUNDLE_ATTRIBUTE_SKUS`: the names of the two product attributes a bundle is
   stored in, named as in the product type (defaults `bundleProducts`, `bundleSkus`). They reach the app through
   `additionalEnv` in `custom-view-config.mjs`.
-- Defaults live in the tracked `.env`; per project override them in `.env.local` (gitignored, wins), or in the
+- Every variable is listed in [`.env.example`](./.env.example). Defaults live in the tracked `.env`; per project override them in `.env.local` (gitignored, wins), or in the
   Connect deployment settings (`connect.yaml`).
 - `.env` carries build flags and these defaults only (`ENABLE_NEW_JSX_TRANSFORM`, `FAST_REFRESH`); without the first the app
   fails in the browser with "React is not defined".

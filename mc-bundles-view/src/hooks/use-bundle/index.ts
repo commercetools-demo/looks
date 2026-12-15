@@ -14,10 +14,11 @@ import {
   parseHostUrl,
   restrictedSkus,
   toAttributeValues,
-  toUpdateActions,
+  changedAttributeActions,
   type BundleComponent,
 } from '../../domain/bundle';
 import { useBundleConfig } from '../../config';
+import { useNotify } from '../use-notify';
 import { buildProductSearchQuery } from '../../domain/search-query';
 import FetchBundle from './fetch-bundle.ctp.graphql';
 import FetchProducts from './fetch-products.ctp.graphql';
@@ -207,13 +208,15 @@ export function useBundle(
 
   const [runSearch, { data: rawSearch, loading: searching }] = useMcLazyQuery<{
     productsSearch: { results: SearchHit[] };
-  }>(SearchProducts, { context, fetchPolicy: 'no-cache' });
+  }>(SearchProducts, { fetchPolicy: 'no-cache' });
   const searchData = rawSearch as
     | { productsSearch: { results: SearchHit[] } }
     | undefined;
   const search = useCallback(
     (text: string) =>
       runSearch({
+        // Apollo 3.14 wants the context on the call, not on the hook.
+        context,
         variables: {
           query: buildProductSearchQuery(text, dataLocale),
           acceptLanguage: [...new Set([dataLocale, 'de', 'en'])],
@@ -244,21 +247,43 @@ export function useBundle(
     context,
   });
 
+  const notify = useNotify();
+  // What the product stores now, in the shape `toAttributeValues` produces, to find what changed.
+  const savedValues = useMemo(
+    () => ({
+      bundleProducts: refIds.map((id) => ({ typeId: 'product' as const, id })),
+      bundleSkus: savedSkus,
+    }),
+    [refIds, savedSkus]
+  );
+
   const save = useCallback(
     async (publish: boolean) => {
       const product = data?.product;
       if (!product) return;
-      const actions: unknown[] = toUpdateActions(
+      const actions: unknown[] = changedAttributeActions(
+        savedValues,
         toAttributeValues(components),
         names
       );
+      // Nothing changed and nothing to publish: no call (constitution V).
+      if (actions.length === 0 && !publish) {
+        setDirty(false);
+        return;
+      }
       if (publish) actions.push({ publish: { scope: 'All' } });
-      await update({
-        variables: { id: product.id, version: product.version, actions },
-      });
+      try {
+        await update({
+          variables: { id: product.id, version: product.version, actions },
+        });
+      } catch (error) {
+        notify.error('saveComponents', error);
+        return;
+      }
+      notify.success(publish);
       await refetch();
     },
-    [components, data, names, refetch, update]
+    [components, data, names, notify, refetch, savedValues, update]
   );
 
   return {

@@ -1,14 +1,36 @@
 import {
+  DEFAULT_BUNDLE_ATTRIBUTE_NAMES,
+  DEFAULT_BUNDLE_PRODUCT_TYPES,
+} from '../config';
+import {
   attributeText,
   parseHostUrl,
   variantLabel,
   restrictedSkus,
   toAttributeValues,
-  toUpdateActions,
-  validate,
-  DEFAULT_BUNDLE_ATTRIBUTE_NAMES,
+  changedAttributeActions as changedAttributeActionsFor,
+  toUpdateActions as toUpdateActionsFor,
+  validate as validateFor,
+  type BundleAttributeNames,
+  type BundleAttributeValues,
   type BundleComponent,
 } from './bundle';
+
+// The defaults come from the configuration module; the domain functions take them as arguments.
+const validate = (
+  components: BundleComponent[],
+  ownProductId: string,
+  types = DEFAULT_BUNDLE_PRODUCT_TYPES
+) => validateFor(components, ownProductId, types);
+const toUpdateActions = (
+  values: BundleAttributeValues,
+  names: BundleAttributeNames = DEFAULT_BUNDLE_ATTRIBUTE_NAMES
+) => toUpdateActionsFor(values, names);
+const changedAttributeActions = (
+  saved: BundleAttributeValues,
+  next: BundleAttributeValues,
+  names: BundleAttributeNames = DEFAULT_BUNDLE_ATTRIBUTE_NAMES
+) => changedAttributeActionsFor(saved, next, names);
 
 const comp = (
   id: string,
@@ -116,5 +138,49 @@ describe('variant labels', () => {
     expect(written).toContain('partSkus');
     expect(written).not.toContain('bundleProducts');
     expect(written).toHaveLength(2);
+  });
+
+  describe('changedAttributeActions', () => {
+    const saved = toAttributeValues([comp('1'), comp('2')]);
+
+    it('has no actions when nothing differs', () => {
+      expect(
+        changedAttributeActions(
+          saved,
+          toAttributeValues([comp('1'), comp('2')])
+        )
+      ).toEqual([]);
+    });
+
+    it('writes only bundleSkus when only the SKUs differ', () => {
+      const actions = changedAttributeActions(
+        saved,
+        toAttributeValues([comp('1', ['1-a']), comp('2')])
+      );
+      expect(actions.map((a) => a.setAttributeInAllVariants.name)).toEqual([
+        'bundleSkus',
+      ]);
+      expect(JSON.parse(actions[0].setAttributeInAllVariants.value)).toEqual([
+        '1-a',
+      ]);
+    });
+
+    it('writes both attributes when both differ, and treats the order as a change', () => {
+      expect(
+        changedAttributeActions(
+          saved,
+          toAttributeValues([comp('2', ['2-a']), comp('1')])
+        ).map((a) => a.setAttributeInAllVariants.name)
+      ).toEqual(['bundleProducts', 'bundleSkus']);
+    });
+
+    it('uses the configured attribute names', () => {
+      const actions = changedAttributeActions(
+        saved,
+        toAttributeValues([comp('1')]),
+        { ...DEFAULT_BUNDLE_ATTRIBUTE_NAMES, bundleProducts: 'parts' }
+      );
+      expect(actions[0].setAttributeInAllVariants.name).toBe('parts');
+    });
   });
 });

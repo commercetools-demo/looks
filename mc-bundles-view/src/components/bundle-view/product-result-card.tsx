@@ -24,9 +24,16 @@ type Props = {
   product: BundleComponent;
   inBundle: boolean;
   onAdd: () => void;
+  /** Without the Manage permission. */
+  isDisabled?: boolean;
 };
 
-const ProductResultCard = ({ product, inBundle, onAdd }: Props) => {
+const ProductResultCard = ({
+  product,
+  inBundle,
+  onAdd,
+  isDisabled = false,
+}: Props) => {
   const intl = useIntl();
   const chips = product.variants.slice(0, MAX_CHIPS);
   const more = product.variants.length - chips.length;
@@ -131,6 +138,7 @@ const ProductResultCard = ({ product, inBundle, onAdd }: Props) => {
               aria-label={`${intl.formatMessage(messages.add)}: ${
                 product.name
               }`}
+              isDisabled={isDisabled}
               onPress={onAdd}
             >
               <Icon size="2xs">

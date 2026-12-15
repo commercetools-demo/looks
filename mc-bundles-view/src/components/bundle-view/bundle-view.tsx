@@ -19,6 +19,8 @@ import ComponentRow from './component-row';
 import ProductResultCard from './product-result-card';
 import { useBundleConfig, useVariantAttributes } from '../../config';
 import { useBundle } from '../../hooks/use-bundle';
+import { useCanManage } from '../../hooks/use-can-manage';
+import commonMessages from '../common/messages';
 import messages from './messages';
 
 const BundleView = () => {
@@ -27,6 +29,7 @@ const BundleView = () => {
   const dataLocale = useCustomViewContext((c) => c.dataLocale ?? '');
   const variantAttributes = useVariantAttributes();
   const { productTypes } = useBundleConfig();
+  const canManage = useCanManage();
   const b = useBundle(hostUrl, dataLocale, variantAttributes);
   const [text, setText] = useState('');
   const searchRef = useRef(b.search);
@@ -47,7 +50,8 @@ const BundleView = () => {
     ? validate(b.components, b.productId, productTypes)
     : [];
   // "too few" is only an error once the shopper-facing result would be saved.
-  const canSave = b.dirty && problems.length === 0 && !skuMissing && !b.saving;
+  const canSave =
+    canManage && b.dirty && problems.length === 0 && !skuMissing && !b.saving;
   const inBundle = new Set(b.components.map((c) => c.productId));
 
   const title = intl.formatMessage(messages.title);
@@ -102,6 +106,11 @@ const BundleView = () => {
         </DefaultPage.Actions>
       </DefaultPage.Header>
       <DefaultPage.Content>
+        {!canManage && (
+          <Text color="fg.subtle">
+            {intl.formatMessage(commonMessages.noPermission)}
+          </Text>
+        )}
         {b.components.length === 0 ? (
           <Text color="fg.subtle">{intl.formatMessage(messages.empty)}</Text>
         ) : (
@@ -122,6 +131,7 @@ const BundleView = () => {
                 }}
                 onSkusChange={(skus) => b.setSkus(c.productId, skus)}
                 onRemove={() => b.remove(c.productId)}
+                isDisabled={!canManage}
               />
             ))}
           </Stack>
@@ -156,6 +166,7 @@ const BundleView = () => {
                     product={h}
                     inBundle={inBundle.has(h.productId)}
                     onAdd={() => b.add(h)}
+                    isDisabled={!canManage}
                   />
                 </Flex>
               ))}

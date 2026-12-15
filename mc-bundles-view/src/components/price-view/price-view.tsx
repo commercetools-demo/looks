@@ -18,6 +18,8 @@ import {
   type PriceMode,
 } from '../../domain/pricing';
 import { useBundlePricing, type PriceRow } from '../../hooks/use-pricing';
+import { useCanManage } from '../../hooks/use-can-manage';
+import commonMessages from '../common/messages';
 import StatePage from '../common-page';
 import messages from './messages';
 
@@ -42,6 +44,7 @@ const PriceView = () => {
   const hostUrl = useCustomViewContext((c) => c.hostUrl);
   const locale = useCustomViewContext((c) => c.dataLocale ?? 'en');
   const p = useBundlePricing(hostUrl);
+  const canManage = useCanManage();
   const [mode, setMode] = useState<PriceMode>('amount');
   const [inputs, setInputs] = useState<Record<string, string>>({});
 
@@ -66,7 +69,10 @@ const PriceView = () => {
     (e) => e.touched && !e.error && e.row.sum !== undefined
   );
   const canSave =
-    edits.length > 0 && evaluated.every((e) => !e.error) && !p.saving;
+    canManage &&
+    edits.length > 0 &&
+    evaluated.every((e) => !e.error) &&
+    !p.saving;
 
   const submit = (publish: boolean) =>
     p
@@ -79,7 +85,10 @@ const PriceView = () => {
         })),
         publish
       )
-      .then(() => setInputs({}));
+      .then((saved) => {
+        // A failed product update keeps the inputs so the user can try again.
+        if (saved) setInputs({});
+      });
 
   const title = intl.formatMessage(messages.title);
   const state = (node: ReactNode) => (
@@ -131,12 +140,18 @@ const PriceView = () => {
         </DefaultPage.Actions>
       </DefaultPage.Header>
       <DefaultPage.Content>
+        {!canManage && (
+          <Text color="fg.subtle" paddingX="400">
+            {intl.formatMessage(commonMessages.noPermission)}
+          </Text>
+        )}
         <Stack direction="column" gap="400" padding="400">
           <Stack direction="row" gap="200">
             {modes.map(([m, label]) => (
               <Button
                 key={m}
                 size="sm"
+                isDisabled={!canManage}
                 variant={mode === m ? 'solid' : 'outline'}
                 onPress={() => {
                   setMode(m);
@@ -221,7 +236,7 @@ const PriceView = () => {
                           aria-label={`${row.country} ${intl.formatMessage(
                             messages.columnInput
                           )}`}
-                          isDisabled={!hasSum}
+                          isDisabled={!hasSum || !canManage}
                           value={text}
                           onChange={(v: string) =>
                             setInputs((prev) => ({

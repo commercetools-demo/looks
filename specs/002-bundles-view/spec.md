@@ -102,6 +102,7 @@ The prices page shows, per country, whether a rebate applies and where it comes 
 2. **Given** another active Product Discount naming the SKU for the country (or without a country), **Then** the column shows "{percent} % ({key})" (its key, or its id without a key).
 3. **Given** a rebate of this view already exists, **When** the user saves a new percentage in mode "Rebate", **Then** the existing discount is changed; no second discount is created. If the percentage is unchanged, it is not written.
 4. **Given** a rebate of this view exists, **When** the user saves a price in mode "New price" or "New price, % below sum" for that country, **Then** the rebate is switched off (kept, inactive) so the new price is not discounted a second time.
+5. **Given** a rebate of this view that was switched off earlier, **When** the user saves a percentage in mode "Rebate on the sum", **Then** that same discount is switched on again (with the new value if it differs); no second discount with the same key is created.
 
 ---
 
@@ -151,7 +152,7 @@ The prices page shows, per country, whether a rebate applies and where it comes 
 - **FR-024**: The result column MUST show the final price and the saving in percent (one decimal) for a valid row, or the row's error.
 - **FR-025**: Saving MUST be enabled only with at least one valid entry, no invalid entry and no save in progress.
 - **FR-026**: A list price MUST be changed with `changePrice` (staged) that replaces only the amount; key, country, customer group, channel, validity and custom fields of the price MUST be preserved. A list price that already has the target amount MUST NOT be sent.
-- **FR-027**: In mode `discount` the view MUST manage one Product Discount per SKU and country with key `bundle-<sku>-<country>`, predicate `country = "<country>" and sku in ("<sku>")`, relative value in permyriad (`round(p × 100)`), `isActive: true`, name and description `Bundle <sku> <country>` (English), and a `sortOrder` in the next free slot below 0.5 after the existing ones (steps of 0.0001, never ending in a zero). An existing discount of the view MUST be updated with `changeValue` only when the value differs; otherwise it MUST NOT be touched.
+- **FR-027**: In mode `discount` the view MUST manage one Product Discount per SKU and country with key `bundle-<sku>-<country>`, predicate `country = "<country>" and sku in ("<sku>")`, relative value in permyriad (`round(p × 100)`), `isActive: true`, name and description `Bundle <sku> <country>` (English), and a `sortOrder` in the next free slot below 0.5 after the existing ones (steps of 0.0001, never ending in a zero). An existing discount of the view, active or switched off earlier, MUST be updated rather than created again: `changeValue` only when the value differs, `changeIsActive true` only when it was switched off; if neither applies it MUST NOT be touched.
 - **FR-028**: In mode `amount` or `percent`, an active discount of the view for that SKU and country MUST be set inactive (`changeIsActive`), never deleted.
 - **FR-029**: Order of writes: the product update (prices, plus `publish` for "Save and publish") first, then the Product Discount changes one after another using the versions loaded with the screen; afterwards both the bundle and the discounts MUST be reloaded and the inputs cleared. If the product update fails, no discount is written.
 - **FR-030**: Foreign discounts MUST NOT be changed by the view.
@@ -181,20 +182,20 @@ Full field-level description: [data-model.md](./data-model.md).
 - **SC-005**: The view works on both locators from one build, in English and German, with no untranslated text.
 - **SC-006**: `npm run build`, `lint`, `typecheck` and `test` in `mc-bundles-view/` pass in CI on every pull request.
 
-## Known Gaps (deviations from the project rules, to decide on)
+## Known Gaps (deviations from the project rules)
 
-The Looks constitution (`.specify/memory/constitution.md`) is written for the Looks app. These points show where the integrated view differs; each is a decision for the team, not a requirement above.
+The Looks constitution (`.specify/memory/constitution.md`) is written for the Looks app. These points showed where the integrated view differed; each now says whether it is closed (and by which task in [tasks.md](./tasks.md)) or still open for a decision.
 
-1. **View/Manage**: the view declares both scopes but does not read the user's permission; without Manage the write buttons are still enabled and the write fails at the API. The Looks rule is "disabled, never hidden".
-2. **Notifications**: success and failure of a save are not announced through the Merchant Center notification channel; the user sees only the reloaded state or the global error listener.
-3. **Minimal updates**: the components save always writes both attributes, also when only some changed; the Looks rule sends only changed fields.
-4. **Hard-coded values** (partly resolved): product type keys and attribute names are configurable now (FR-009); their defaults (`bundle` and the attribute names) remain literals in `bundle.ts` and `custom-view-config.mjs`, and so do the development placeholders (project key `my-project`, overridable with `INITIAL_PROJECT_KEY`; `HOST_URI_PATH`). Looks forbids such literals outside its config module.
-5. **Discount writes are not atomic**: after the product update, a failing discount write leaves prices changed and the rebate not; the screen reloads and shows the real state, but there is no retry affordance.
-6. **Price of a restricted component**: only the first selected variant's price counts toward the sum; components whose variants differ in price are not summed per variant.
-7. **Tests**: domain logic has unit specs; the two screens have almost no component specs (only the search result tile) and the GraphQL hooks none.
-8. **Docs**: `CLAUDE.md` describes only the Looks app (the root README links the view); `.specify/feature.json` pointed to `001-looks-app` until the plan for this feature switched it to `002-bundles-view`.
-9. **Lint**: `npm run lint` in `mc-bundles-view/` reports 43 prettier errors in tooling files (none in `src/`), so the CI job for the view fails at that step; there is no prettier config.
-10. **Schema snapshot**: `schemas/ctp.json` predates Product Search; the product search operation does not validate against it (the other nine do).
+1. **View/Manage**: **closed** (T006, T018, T029). `useCanManage` (`ManageProducts`) disables every control that writes, on both screens, and says why; nothing is hidden.
+2. **Notifications**: **closed** (T007 to T009, T017, T028). Success and failure go through the Merchant Center notification channel; a failure names the operation and says what to do (reload on a version conflict).
+3. **Minimal updates**: **closed** (T016, T017). Only attributes whose value changed are written; nothing changed means no call.
+4. **Hard-coded values**: **closed** (T036). Product types and attribute names are configurable (FR-009) and their defaults live only in `src/config.ts` (guarded by `config.spec.ts`). The development placeholders (`my-project`, `product-id`) remain in `custom-view-config.mjs` on purpose.
+5. **Discount writes are not atomic** (open): after the product update, a failing discount write leaves prices changed and the rebate not. The view now says so (T028) and reloads the real state, but offers no retry; a retry is a product decision.
+6. **Price of a restricted component** (open): only the first selected variant's price counts toward the sum; components whose variants differ in price are not summed per variant. Needs a product decision.
+7. **Tests**: **closed** (T002 to T004, T011 to T015, T020 to T027, T031 to T034). Both screens, the hooks' write paths and the domain edge cases are covered by specs (`msw`, `FakeShop`).
+8. **Docs**: **closed** (T038). `CLAUDE.md` describes the view; `.specify/feature.json` points to `002-bundles-view` while this feature is worked on and must be pointed back when another feature is.
+9. **Lint**: **closed**. `.prettierrc` aligned with `mc-looks-app`; `npm run lint` reports no errors (three `no-template-curly-in-string` warnings in tooling files remain).
+10. **Schema snapshot** (open): `schemas/ctp.json` predates Product Search; the search operation does not validate against it (the other nine do). The query is the one Looks uses against the live API.
 
 ## Assumptions
 

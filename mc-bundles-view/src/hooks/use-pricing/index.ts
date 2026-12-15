@@ -3,12 +3,15 @@
  * row per country, and saves new list prices (changePrice) and bundle discounts.
  */
 import { useCallback, useMemo } from 'react';
+import { useIntl } from 'react-intl';
 import {
   useMcMutation,
   useMcQuery,
 } from '@commercetools-frontend/application-shell';
 import { GRAPHQL_TARGETS } from '@commercetools-frontend/constants';
+import commonMessages from '../../components/common/messages';
 import { useBundleConfig } from '../../config';
+import { useNotify } from '../use-notify';
 import {
   changePriceAction,
   componentSum,
@@ -197,15 +200,26 @@ export function useBundlePricing(hostUrl: string) {
   const [createDiscount] = useMcMutation(CreateDiscount, { context });
   const [updateDiscount] = useMcMutation(UpdateDiscount, { context });
 
+  const intl = useIntl();
+  const notify = useNotify();
+
+  /**
+   * Writes the product first (prices, optional publish), then the rebates one after another.
+   * Resolves `true` when the prices were written (or nothing needed writing), `false` when the
+   * product update failed, so the caller keeps the inputs.
+   */
   const save = useCallback(
     async (mode: PriceMode, edits: RowEdit[], publish: boolean) => {
       const product = bundle?.product;
-      if (!product) return;
+      if (!product) return false;
       const byCell = new Map(
         rows.map((r) => [`${r.country}/${r.currency}`, r])
       );
       const actions: unknown[] = [];
-      const discountOps: (() => Promise<unknown>)[] = [];
+      const discountOps: {
+        operation: 'createRebate' | 'updateRebate';
+        run: () => Promise<unknown>;
+      }[] = [];
       let sortOrder = nextSortOrder(discounts);
       for (const e of edits) {
         const row = byCell.get(`${e.country}/${e.currency}`);
@@ -215,22 +229,30 @@ export function useBundlePricing(hostUrl: string) {
           actions.push(changePriceAction(row.price, t.listPrice));
         }
         const permyriad = Math.round(e.value * 100);
+        const key = discountKey(sku, row.country);
+        // Our own discount for this SKU and country, active or switched off earlier.
+        const own = discounts.find((d) => d.key === key);
         if (mode === 'discount') {
-          if (row.ownDiscount) {
-            const own = row.ownDiscount;
-            if (own.permyriad !== permyriad) {
-              discountOps.push(() =>
-                updateDiscount({
-                  variables: {
-                    id: own.id,
-                    version: own.version,
-                    actions: [
-                      { changeValue: { value: { relative: { permyriad } } } },
-                    ],
-                  },
-                })
-              );
-            }
+          if (own) {
+            const discountActions: unknown[] = [];
+            if (own.permyriad !== permyriad)
+              discountActions.push({
+                changeValue: { value: { relative: { permyriad } } },
+              });
+            if (!own.isActive)
+              discountActions.push({ changeIsActive: { isActive: true } });
+            if (discountActions.length)
+              discountOps.push({
+                operation: 'updateRebate',
+                run: () =>
+                  updateDiscount({
+                    variables: {
+                      id: own.id,
+                      version: own.version,
+                      actions: discountActions,
+                    },
+                  }),
+              });
           } else {
             const order = sortOrder;
             sortOrder = nextSortOrder([
@@ -238,43 +260,72 @@ export function useBundlePricing(hostUrl: string) {
               { sortOrder: order } as DiscountRaw,
             ]);
             const name = `Bundle ${sku} ${row.country}`;
-            discountOps.push(() =>
-              createDiscount({
-                variables: {
-                  draft: {
-                    key: discountKey(sku, row.country),
-                    name: [{ locale: 'en', value: name }],
-                    description: [{ locale: 'en', value: name }],
-                    predicate: discountPredicate(sku, row.country),
-                    sortOrder: order,
-                    isActive: true,
-                    value: { relative: { permyriad } },
+            discountOps.push({
+              operation: 'createRebate',
+              run: () =>
+                createDiscount({
+                  variables: {
+                    draft: {
+                      key,
+                      name: [{ locale: 'en', value: name }],
+                      description: [{ locale: 'en', value: name }],
+                      predicate: discountPredicate(sku, row.country),
+                      sortOrder: order,
+                      isActive: true,
+                      value: { relative: { permyriad } },
+                    },
                   },
-                },
-              })
-            );
+                }),
+            });
           }
-        } else if (row.ownDiscount) {
-          const own = row.ownDiscount;
-          discountOps.push(() =>
-            updateDiscount({
-              variables: {
-                id: own.id,
-                version: own.version,
-                actions: [{ changeIsActive: { isActive: false } }],
-              },
-            })
-          );
+        } else if (own?.isActive) {
+          discountOps.push({
+            operation: 'updateRebate',
+            run: () =>
+              updateDiscount({
+                variables: {
+                  id: own.id,
+                  version: own.version,
+                  actions: [{ changeIsActive: { isActive: false } }],
+                },
+              }),
+          });
         }
       }
+      // Nothing changed and nothing to publish: no call (constitution V).
+      if (actions.length === 0 && discountOps.length === 0 && !publish)
+        return true;
       if (publish) actions.push({ publish: { scope: 'All' } });
       if (actions.length) {
-        await updateProduct({
-          variables: { id: product.id, version: product.version, actions },
-        });
+        try {
+          await updateProduct({
+            variables: { id: product.id, version: product.version, actions },
+          });
+        } catch (error) {
+          notify.error('savePrices', error);
+          return false;
+        }
       }
-      for (const op of discountOps) await op();
+      let rebateFailed = false;
+      for (const op of discountOps) {
+        try {
+          await op.run();
+        } catch (error) {
+          notify.error(op.operation, error);
+          rebateFailed = true;
+          break;
+        }
+      }
       await Promise.all([refetch(), refetchDiscounts()]);
+      if (rebateFailed) {
+        if (actions.length)
+          notify.failure(
+            intl.formatMessage(commonMessages.pricesSavedRebateFailed)
+          );
+      } else {
+        notify.success(publish);
+      }
+      return true;
     },
     [
       bundle,
@@ -286,6 +337,8 @@ export function useBundlePricing(hostUrl: string) {
       updateDiscount,
       refetch,
       refetchDiscounts,
+      notify,
+      intl,
     ]
   );
 

@@ -27,6 +27,8 @@ type Props = {
   onModeChange: (only: boolean) => void;
   onSkusChange: (skus: string[]) => void;
   onRemove: () => void;
+  /** Without the Manage permission. */
+  isDisabled?: boolean;
 };
 
 const ComponentRow = ({
@@ -35,6 +37,7 @@ const ComponentRow = ({
   onModeChange,
   onSkusChange,
   onRemove,
+  isDisabled = false,
 }: Props) => {
   const intl = useIntl();
   const projectKey = useCustomViewContext((ctx) => ctx.project?.key ?? '');
@@ -87,6 +90,7 @@ const ComponentRow = ({
           <Stack direction="column" gap="200">
             <Select.Root
               aria-label={intl.formatMessage(messages.variantMode)}
+              isDisabled={isDisabled}
               selectedKey={onlySelected ? 'only' : 'all'}
               onSelectionChange={(key) => onModeChange(key === 'only')}
             >
@@ -102,6 +106,7 @@ const ComponentRow = ({
             {onlySelected && (
               <ComboBox.Root
                 aria-label={intl.formatMessage(messages.variantSkus)}
+                isDisabled={isDisabled}
                 items={items}
                 selectionMode="multiple"
                 selectedKeys={c.skus}
@@ -117,6 +122,14 @@ const ComponentRow = ({
                 </ComboBox.Popover>
               </ComboBox.Root>
             )}
+            {onlySelected && (
+              <Text color="fg.subtle">
+                {intl.formatMessage(messages.onlySelected, {
+                  count: c.skus.length,
+                  total: c.variants.length,
+                })}
+              </Text>
+            )}
           </Stack>
         ) : (
           <Text color="fg.subtle">
@@ -128,6 +141,7 @@ const ComponentRow = ({
       <IconButton
         variant="ghost"
         size="sm"
+        isDisabled={isDisabled}
         aria-label={intl.formatMessage(messages.remove)}
         onPress={onRemove}
       >

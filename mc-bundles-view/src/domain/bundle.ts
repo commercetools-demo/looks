@@ -36,17 +36,10 @@ export type ValidationCode =
   | 'nested-bundle'
   | 'unknown-sku';
 
-/** Product type keys a bundle can have; configurable (`BUNDLE_PRODUCT_TYPES`). */
-export const DEFAULT_BUNDLE_PRODUCT_TYPES = ['bundle'];
 export const MIN_COMPONENTS = 2;
 
 /** Names of the product attributes the bundle is stored in; configurable (`BUNDLE_ATTRIBUTE_*`). */
 export type BundleAttributeNames = Record<keyof BundleAttributeValues, string>;
-
-export const DEFAULT_BUNDLE_ATTRIBUTE_NAMES: BundleAttributeNames = {
-  bundleProducts: 'bundleProducts',
-  bundleSkus: 'bundleSkus',
-};
 
 /** Product id from the Merchant Center host URL (`…/products/<id>[/…]`). */
 export function parseHostUrl(hostUrl: string): string | undefined {
@@ -68,7 +61,7 @@ export function restrictedSkus(
 export function validate(
   components: BundleComponent[],
   ownProductId: string,
-  bundleTypes: string[] = DEFAULT_BUNDLE_PRODUCT_TYPES
+  bundleTypes: string[]
 ): ValidationCode[] {
   const codes = new Set<ValidationCode>();
   if (components.length < MIN_COMPONENTS) codes.add('too-few');
@@ -105,10 +98,28 @@ export function toAttributeValues(
   };
 }
 
+/**
+ * The update actions for the attributes whose value differs from the saved one (references and
+ * SKUs compared in order). Nothing differs: no actions, so the caller makes no call.
+ */
+export function changedAttributeActions(
+  saved: BundleAttributeValues,
+  next: BundleAttributeValues,
+  names: BundleAttributeNames
+) {
+  const keys = (Object.keys(next) as (keyof BundleAttributeValues)[]).filter(
+    (key) => JSON.stringify(saved[key]) !== JSON.stringify(next[key])
+  );
+  const changed = Object.fromEntries(
+    keys.map((key) => [key, next[key]])
+  ) as BundleAttributeValues;
+  return toUpdateActions(changed, names);
+}
+
 /** setAttributeInAllVariants actions (staged) for the GraphQL `updateProduct` mutation. */
 export function toUpdateActions(
   values: BundleAttributeValues,
-  names: BundleAttributeNames = DEFAULT_BUNDLE_ATTRIBUTE_NAMES
+  names: BundleAttributeNames
 ) {
   return (Object.keys(values) as (keyof BundleAttributeValues)[]).map(
     (key) => ({
