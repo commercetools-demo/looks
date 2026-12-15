@@ -4,7 +4,10 @@
  * products, Product Discounts, and `msw` handlers for the view's GraphQL operations. Writes are
  * applied (so a reload shows them) and recorded (so a spec can assert the exact payload).
  */
+import { buildClientSchema, getOperationAST, parse } from 'graphql';
+import { getVariableValues } from 'graphql/execution/values';
 import { graphql } from 'msw';
+import introspection from '../../schemas/ctp.json';
 import type { DiscountRaw, Money, PriceRaw } from '../domain/pricing';
 
 export type FakeVariant = {
@@ -40,6 +43,31 @@ export type FakeShop = {
   writes: Writes;
   /** Fail the next call of this operation (once). `conflict` answers like a version mismatch. */
   failNext?: { operation: string; conflict?: boolean };
+};
+
+const schema = buildClientSchema(introspection as never);
+
+/**
+ * Checks the variables of a mutation against the real input types, as the API does, so a payload
+ * with a field the API does not know (for example `fractionDigits` in `MoneyInput`) fails the spec.
+ */
+const invalidVariables = (req: any, ctx: any, res: any) => {
+  const operation = getOperationAST(parse(req.body.query), req.operationName);
+  const result = getVariableValues(
+    schema,
+    operation?.variableDefinitions ?? [],
+    req.variables
+  );
+  return result.errors
+    ? res(
+        ctx.errors(
+          result.errors.map((error) => ({
+            message: error.message,
+            extensions: { code: 'InvalidInput' },
+          }))
+        )
+      )
+    : undefined;
 };
 
 export const money = (centAmount: number, currencyCode = 'EUR'): Money => ({
@@ -304,6 +332,8 @@ export function createHandlers(shop: FakeShop) {
       graphql.mutation(operation, (req, res, ctx) => {
         const failed = fail(operation, ctx, res);
         if (failed) return failed;
+        const invalid = invalidVariables(req, ctx, res);
+        if (invalid) return invalid;
         const { id, version, actions } = req.variables;
         const conflict = checkVersion(version, ctx, res);
         if (conflict) return conflict;
@@ -333,6 +363,8 @@ export function createHandlers(shop: FakeShop) {
     graphql.mutation('CreateBundleDiscount', (req, res, ctx) => {
       const failed = fail('CreateBundleDiscount', ctx, res);
       if (failed) return failed;
+      const invalid = invalidVariables(req, ctx, res);
+      if (invalid) return invalid;
       const draft = req.variables.draft;
       shop.writes.createDiscount.push(draft);
       shop.discounts.push({
@@ -349,6 +381,8 @@ export function createHandlers(shop: FakeShop) {
     graphql.mutation('UpdateBundleDiscount', (req, res, ctx) => {
       const failed = fail('UpdateBundleDiscount', ctx, res);
       if (failed) return failed;
+      const invalid = invalidVariables(req, ctx, res);
+      if (invalid) return invalid;
       const { id, version, actions } = req.variables;
       shop.writes.updateDiscount.push({ id, version, actions });
       const d = shop.discounts.find((x) => x.id === id);

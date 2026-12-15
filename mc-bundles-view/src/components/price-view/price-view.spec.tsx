@@ -170,7 +170,6 @@ describe('PriceView', () => {
                 centPrecision: {
                   currencyCode: 'EUR',
                   centAmount: 1990,
-                  fractionDigits: 2,
                 },
               },
               key: 'de-eur',

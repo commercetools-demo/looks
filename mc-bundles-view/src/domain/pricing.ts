@@ -125,7 +125,6 @@ export function changePriceAction(existing: PriceRaw, centAmount: number) {
           centPrecision: {
             currencyCode: existing.value.currencyCode,
             centAmount,
-            fractionDigits: existing.value.fractionDigits,
           },
         },
         ...(existing.key ? { key: existing.key } : {}),

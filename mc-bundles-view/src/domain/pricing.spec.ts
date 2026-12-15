@@ -180,15 +180,11 @@ describe('edge cases', () => {
     expect(validateTarget('percent', 0.01, 100)).toBe('not-below-sum');
   });
 
-  it('keeps the amount for a currency without fraction digits', () => {
-    const jpy = price(1000, {
-      value: { currencyCode: 'JPY', centAmount: 1000, fractionDigits: 0 },
-    });
-    const action = changePriceAction(jpy, 900);
+  it('sends only the fields the API knows for the money (no fraction digits)', () => {
+    const action = changePriceAction(price(1000), 900);
     expect(action.changePrice.price.value.centPrecision).toEqual({
-      currencyCode: 'JPY',
+      currencyCode: 'EUR',
       centAmount: 900,
-      fractionDigits: 0,
     });
   });
 

@@ -21,7 +21,7 @@ Rows of the prices screen are the master variant's `prices` with a `country`, va
 
 | Operation | Action | Notes |
 |---|---|---|
-| change a price | `changePrice` (`staged: true`) | replaces only `value.centAmount`; `key`, `country`, `customerGroup`, `channel`, `validFrom`, `validUntil` and non-null custom fields are sent back unchanged; not sent when the amount is equal |
+| change a price | `changePrice` (`staged: true`) | replaces only `value.centAmount` (the money input is `currencyCode` and `centAmount`; the API rejects `fractionDigits`); `key`, `country`, `customerGroup`, `channel`, `validFrom`, `validUntil` and non-null custom fields are sent back unchanged; not sent when the amount is equal |
 | publish | `publish { scope: All }` | only for "Save and publish", appended to the same update |
 
 Per mode:
