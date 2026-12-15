@@ -1,0 +1,17 @@
+query FetchProductDiscounts {
+  productDiscounts(limit: 500) {
+    results {
+      id
+      version
+      key
+      predicate
+      sortOrder
+      isActive
+      value {
+        ... on RelativeDiscountValue {
+          permyriad
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,49 @@
+// Build-time settings come from `.env` (defaults, tracked) and `.env.local` (per project, gitignored).
+const attr = (name, fallback) => process.env[name]?.trim() || fallback;
+
+/**
+ * @type {import('@commercetools-frontend/application-config').ConfigOptionsForCustomView}
+ */
+const config = {
+  name: 'Bundles',
+  cloudIdentifier: '${env:CLOUD_IDENTIFIER}',
+  env: {
+    development: {
+      initialProjectKey: process.env.INITIAL_PROJECT_KEY || 'my-project',
+      // Page the view is shown on in local development: the product page shows the
+      // components, `/variants/1/prices` the prices. Set HOST_URI_PATH to a real bundle product.
+      hostUriPath:
+        process.env.HOST_URI_PATH || '/my-project/products/product-id',
+    },
+    production: {
+      customViewId: '${env:CUSTOM_VIEW_ID}',
+      url: '${env:APPLICATION_URL}',
+    },
+  },
+  oAuthScopes: {
+    view: ['view_products'],
+    manage: ['manage_products'],
+  },
+  // Product attributes shown next to a variant's SKU (comma separated, in display order).
+  // Set VARIANT_ATTRIBUTES when building for another catalogue, for example "size,color".
+  additionalEnv: {
+    variantAttributes: process.env.VARIANT_ATTRIBUTES || 'size',
+    // Product types that are bundles (comma separated).
+    bundleProductTypes: process.env.BUNDLE_PRODUCT_TYPES || 'bundle',
+    // Where a bundle is stored: the names of the product attributes.
+    bundleAttributes: {
+      bundleProducts: attr('BUNDLE_ATTRIBUTE_PRODUCTS', 'bundleProducts'),
+      bundleSkus: attr('BUNDLE_ATTRIBUTE_SKUS', 'bundleSkus'),
+    },
+  },
+  type: 'CustomPanel',
+  typeSettings: {
+    size: 'LARGE',
+  },
+  locators: [
+    'products.product_details.general',
+    'products.product_variant_details.prices',
+  ],
+};
+
+export default config;

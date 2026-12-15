@@ -1,0 +1,9 @@
+mutation UpdateBundleDiscount(
+  $id: String!
+  $version: Long!
+  $actions: [ProductDiscountUpdateAction!]!
+) {
+  updateProductDiscount(id: $id, version: $version, actions: $actions) {
+    id
+  }
+}

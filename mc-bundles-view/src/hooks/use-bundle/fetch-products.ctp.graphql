@@ -1,0 +1,32 @@
+query FetchBundleProducts(
+  $where: String!
+  $locale: Locale!
+  $attributes: [String!]
+) {
+  products(where: $where, limit: 100) {
+    results {
+      id
+      key
+      productType {
+        key
+      }
+      masterData {
+        staged {
+          name(locale: $locale)
+          masterVariant {
+            images {
+              url
+            }
+          }
+          allVariants {
+            sku
+            attributesRaw(includeNames: $attributes) {
+              name
+              value
+            }
+          }
+        }
+      }
+    }
+  }
+}

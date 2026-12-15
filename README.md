@@ -18,6 +18,7 @@ Prices are handled per price cell (currency and country, for example `EUR/DE`), 
 - Specification, plan and tasks: [`specs/001-looks-app/`](./specs/001-looks-app/)
 - Setup, registration and both deploy paths: [`docs/SETUP.md`](./docs/SETUP.md)
 - The app lives in [`mc-looks-app/`](./mc-looks-app/), its own npm project (Connect requires the folder name to match `connect.yaml`).
+- The **Bundles** Custom View lives in [`mc-bundles-view/`](./mc-bundles-view/), also its own npm project: it assigns the components of a bundle product and sets its prices (see its [README](./mc-bundles-view/README.md) and the specification in [`specs/002-bundles-view/`](./specs/002-bundles-view/)).
 
 ```shell
 cd mc-looks-app

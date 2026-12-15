@@ -1,0 +1,47 @@
+query FetchBundlePricing($id: String!, $attributes: [String!]) {
+  product(id: $id) {
+    id
+    version
+    productType {
+      key
+    }
+    masterData {
+      staged {
+        masterVariant {
+          sku
+          attributesRaw(includeNames: $attributes) {
+            name
+            value
+          }
+          prices {
+            id
+            key
+            country
+            value {
+              currencyCode
+              centAmount
+              fractionDigits
+            }
+            customerGroupRef {
+              id
+            }
+            channelRef {
+              id
+            }
+            validFrom
+            validUntil
+            custom {
+              typeRef {
+                id
+              }
+              customFieldsRaw {
+                name
+                value
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,20 @@
+query FetchBundle($id: String!, $locale: Locale!, $attributes: [String!]) {
+  product(id: $id) {
+    id
+    version
+    productType {
+      key
+    }
+    masterData {
+      staged {
+        name(locale: $locale)
+        masterVariant {
+          attributesRaw(includeNames: $attributes) {
+            name
+            value
+          }
+        }
+      }
+    }
+  }
+}

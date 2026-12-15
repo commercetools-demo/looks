@@ -21,3 +21,31 @@ deployAs:
           description: Product-variant attributes that tell the variants of a product apart, comma-separated, in display order (for example search-color,search-finish,size)
           required: false
           default: 'size'
+
+  - name: mc-bundles-view
+    applicationType: merchant-center-custom-view
+    configuration:
+      standardConfiguration:
+        - key: CUSTOM_VIEW_ID
+          description: Custom View ID from the Merchant Center registration
+          required: true
+        - key: CLOUD_IDENTIFIER
+          description: one of the following gcp-us, gcp-eu, aws-us, aws-eu
+          required: true
+          default: 'gcp-eu'
+        - key: VARIANT_ATTRIBUTES
+          description: Product attributes shown next to a variant's SKU in the Bundles view, comma-separated, in display order (for example size,color)
+          required: false
+          default: 'size'
+        - key: BUNDLE_PRODUCT_TYPES
+          description: Product type keys that are bundles in the Bundles view, comma-separated
+          required: false
+          default: 'bundle'
+        - key: BUNDLE_ATTRIBUTE_PRODUCTS
+          description: Bundles view, attribute with the component product references (set of product references)
+          required: false
+          default: 'bundleProducts'
+        - key: BUNDLE_ATTRIBUTE_SKUS
+          description: Bundles view, attribute with the optional SKU restriction (set of text)
+          required: false
+          default: 'bundleSkus'

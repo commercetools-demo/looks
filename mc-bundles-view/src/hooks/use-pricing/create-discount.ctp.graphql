@@ -1,0 +1,5 @@
+mutation CreateBundleDiscount($draft: ProductDiscountDraft!) {
+  createProductDiscount(draft: $draft) {
+    id
+  }
+}

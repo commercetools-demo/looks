@@ -1,0 +1,30 @@
+query FetchComponentPrices($where: String!) {
+  products(where: $where, limit: 100) {
+    results {
+      id
+      masterData {
+        staged {
+          allVariants {
+            sku
+            prices {
+              country
+              value {
+                currencyCode
+                centAmount
+                fractionDigits
+              }
+              customerGroupRef {
+                id
+              }
+              channelRef {
+                id
+              }
+              validFrom
+              validUntil
+            }
+          }
+        }
+      }
+    }
+  }
+}

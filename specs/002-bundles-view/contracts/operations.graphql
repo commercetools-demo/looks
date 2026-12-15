@@ -1,0 +1,221 @@
+# Operations used by the Bundles view (ctp target). Copied from src/hooks/use-bundle and use-pricing; validated against schemas/ctp.json.
+
+# --- use-bundle/fetch-bundle.ctp.graphql
+query FetchBundle($id: String!, $locale: Locale!) {
+  product(id: $id) {
+    id
+    version
+    productType {
+      key
+    }
+    masterData {
+      staged {
+        name(locale: $locale)
+        masterVariant {
+          attributesRaw(includeNames: ["bundleProducts", "bundleSkus"]) {
+            name
+            value
+          }
+        }
+      }
+    }
+  }
+}
+
+# --- use-bundle/fetch-products.ctp.graphql
+query FetchBundleProducts($where: String!, $locale: Locale!, $attributes: [String!]) {
+  products(where: $where, limit: 100) {
+    results {
+      id
+      key
+      productType {
+        key
+      }
+      masterData {
+        staged {
+          name(locale: $locale)
+          masterVariant {
+            images {
+              url
+            }
+          }
+          allVariants {
+            sku
+            attributesRaw(includeNames: $attributes) {
+              name
+              value
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+# --- use-bundle/search-products.ctp.graphql
+query SearchBundleProducts($query: SearchQueryInput, $acceptLanguage: [Locale!], $attributes: [String!]) {
+  productsSearch(query: $query, limit: 20, offset: 0) {
+    total
+    results {
+      id
+      product {
+        id
+        key
+        productType {
+          key
+        }
+        masterData {
+          current {
+            name(acceptLanguage: $acceptLanguage)
+            masterVariant {
+              images {
+                url
+              }
+            }
+            allVariants {
+              sku
+              attributesRaw(includeNames: $attributes) {
+                name
+                value
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+# --- use-bundle/update-product.ctp.graphql
+mutation UpdateBundle(
+  $id: String!
+  $version: Long!
+  $actions: [ProductUpdateAction!]!
+) {
+  updateProduct(id: $id, version: $version, actions: $actions) {
+    id
+    version
+  }
+}
+
+# --- use-pricing/create-discount.ctp.graphql
+mutation CreateBundleDiscount($draft: ProductDiscountDraft!) {
+  createProductDiscount(draft: $draft) {
+    id
+  }
+}
+
+# --- use-pricing/fetch-bundle.ctp.graphql
+query FetchBundlePricing($id: String!) {
+  product(id: $id) {
+    id
+    version
+    productType {
+      key
+    }
+    masterData {
+      staged {
+        masterVariant {
+          sku
+          attributesRaw(includeNames: ["bundleProducts", "bundleSkus"]) {
+            name
+            value
+          }
+          prices {
+            id
+            key
+            country
+            value {
+              currencyCode
+              centAmount
+              fractionDigits
+            }
+            customerGroupRef {
+              id
+            }
+            channelRef {
+              id
+            }
+            validFrom
+            validUntil
+            custom {
+              typeRef {
+                id
+              }
+              customFieldsRaw {
+                name
+                value
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+# --- use-pricing/fetch-components.ctp.graphql
+query FetchComponentPrices($where: String!) {
+  products(where: $where, limit: 100) {
+    results {
+      id
+      masterData {
+        staged {
+          allVariants {
+            sku
+            prices {
+              country
+              value {
+                currencyCode
+                centAmount
+                fractionDigits
+              }
+              customerGroupRef {
+                id
+              }
+              channelRef {
+                id
+              }
+              validFrom
+              validUntil
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+# --- use-pricing/fetch-discounts.ctp.graphql
+query FetchProductDiscounts {
+  productDiscounts(limit: 500) {
+    results {
+      id
+      version
+      key
+      predicate
+      sortOrder
+      isActive
+      value {
+        ... on RelativeDiscountValue {
+          permyriad
+        }
+      }
+    }
+  }
+}
+
+# --- use-pricing/update-discount.ctp.graphql
+mutation UpdateBundleDiscount($id: String!, $version: Long!, $actions: [ProductDiscountUpdateAction!]!) {
+  updateProductDiscount(id: $id, version: $version, actions: $actions) {
+    id
+  }
+}
+
+# --- use-pricing/update-product.ctp.graphql
+mutation UpdateBundlePrices($id: String!, $version: Long!, $actions: [ProductUpdateAction!]!) {
+  updateProduct(id: $id, version: $version, actions: $actions) {
+    id
+    version
+  }
+}

@@ -1,0 +1,9 @@
+node_modules
+public
+dist
+!.env
+.env.local
+# Cypress (screenshots / E2E)
+cypress/screenshots/
+cypress/videos/
+cypress/downloads/
