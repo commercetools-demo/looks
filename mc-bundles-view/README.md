@@ -29,3 +29,8 @@ Source of truth on the bundle product: `bundleProducts` (set of product referenc
   Connect deployment settings (`connect.yaml`).
 - `.env` carries build flags and these defaults only (`ENABLE_NEW_JSX_TRANSFORM`, `FAST_REFRESH`); without the first the app
   fails in the browser with "React is not defined".
+
+## Screenshots
+
+The images for the docs (`docs/screenshots/bundles-*.png`) are regenerated with Cypress (`npm run cypress:screenshots`);
+they need the dev server on port 3001 (once per locator) and a Merchant Center login in `.env.local`, see [`cypress/README.md`](./cypress/README.md).

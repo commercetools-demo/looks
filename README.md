@@ -27,4 +27,4 @@ npm start
 npm test
 ```
 
-The screenshots in `docs/screenshots/` are regenerated with the Playwright scripts in [`mc-looks-app/scripts/screenshots`](./mc-looks-app/scripts/screenshots).
+The screenshots in `docs/screenshots/` are regenerated with the Playwright scripts in [`mc-looks-app/scripts/screenshots`](./mc-looks-app/scripts/screenshots) (the Bundles view's, with Cypress: [`mc-bundles-view/cypress`](./mc-bundles-view/cypress)).
